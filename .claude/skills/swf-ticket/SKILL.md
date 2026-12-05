@@ -64,6 +64,12 @@ gh api -X POST repos/MarlonBando/swf/issues \
 
 Give the owner the link. The ticket stays in backlog: nothing is built yet.
 
+If the owner has to do the task by hand (secrets, settings, accounts), also add `swf:human`. Such a
+ticket never gets `swf:ready`.
+
+If the task is a check that may need no change ("remove duplication, if any"), say so in the
+ticket. The worker then reports and closes the issue without a PR when nothing needs changing.
+
 ## 5. Mark it ready, only when told
 
 Only when the owner explicitly says the ticket is ready (or "start it", "build it"), add `swf:ready`.

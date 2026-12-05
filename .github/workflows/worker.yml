@@ -130,16 +130,22 @@ jobs:
                `gh issue comment ${{ inputs.issue_number }} --body "..."`, then finish with
                status "needs_info".
 
-            3. Otherwise create a branch: `git checkout -b swf/${{ inputs.issue_number }}-<short-kebab-slug>`.
+            3. Some tickets ask you to check something and change code only if needed (for example
+               "remove duplication, if any"). If you check and find that nothing needs changing, do
+               NOT create a branch or a PR. Comment on the issue with what you checked and why no
+               change is needed, then finish with status "no_changes". Use this only when the ticket
+               allows for no change; never as a way out of a ticket that asks for a change.
+
+            4. Otherwise create a branch: `git checkout -b swf/${{ inputs.issue_number }}-<short-kebab-slug>`.
                Implement exactly what the ticket asks. Respect Out of scope. Match the existing style.
                Add or update tests for the behavior you change.
 
-            4. Run the full test suite with the TEST COMMAND and fix until it passes.
+            5. Run the full test suite with the TEST COMMAND and fix until it passes.
                A pre-push hook also runs it and blocks the push if it fails. Never bypass the hook.
 
-            5. Commit with clear messages, then `git push -u origin HEAD`.
+            6. Commit with clear messages, then `git push -u origin HEAD`.
 
-            6. Open the PR against the default branch with `gh pr create`. The body must have:
+            7. Open the PR against the default branch with `gh pr create`. The body must have:
                a short summary, how each acceptance criterion is met, how you tested it,
                and the line `Closes #${{ inputs.issue_number }}`. Finish with status "pr_opened"
                and the PR number.
@@ -150,7 +156,7 @@ jobs:
             --max-turns ${{ inputs.max_turns }}
             --allowedTools "Read,Write,Edit,Glob,Grep,Bash(git:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(gh pr view:*),${{ inputs.extra_allowed_tools }}"
             --disallowedTools "Bash(git push --no-verify:*),Bash(git push --force:*),Bash(git push -f:*),Bash(git -c:*)"
-            --json-schema '{"type":"object","properties":{"status":{"type":"string","enum":["pr_opened","needs_info","failed"]},"pr_number":{"type":"integer"},"summary":{"type":"string"}},"required":["status","summary"]}'
+            --json-schema '{"type":"object","properties":{"status":{"type":"string","enum":["pr_opened","no_changes","needs_info","failed"]},"pr_number":{"type":"integer"},"summary":{"type":"string"}},"required":["status","summary"]}'
 
       - name: Worker (fix)
         id: fix
@@ -215,6 +221,8 @@ jobs:
             pr_opened|pr_updated)
                         gh issue edit "$ISSUE" -R "$REPO" --add-label swf:in-review
                         echo "pr_number=$pr" >> "$GITHUB_OUTPUT" ;;
+            no_changes) gh issue close "$ISSUE" -R "$REPO" --reason completed \
+                          --comment "swf: checked, no changes needed. See the worker's report above." ;;
             needs_info) gh issue edit "$ISSUE" -R "$REPO" --add-label swf:needs-info ;;
             failed)     gh issue edit "$ISSUE" -R "$REPO" --add-label swf:failed ;;
             *)          gh issue edit "$ISSUE" -R "$REPO" --add-label swf:failed
